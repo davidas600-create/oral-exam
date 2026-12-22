@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מערכת מבחנים בעל פה</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #182033;
+      --muted: #5a657d;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --danger: #dc2626;
+      --ok: #15803d;
+      --border: #dce2ee;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 1.15rem; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-dark); }
+    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button.active { outline: 2px solid var(--primary); background: #eff6ff; }
+    main { max-width: 980px; margin: 24px auto; padding: 0 16px 56px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(16, 24, 40, 0.04);
+    }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .question-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fafbfe;
+    }
+    .flex { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .notice {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #fef3c7;
+      color: #78350f;
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+    }
+    .timer-pill {
+      background: #eef2ff;
+      color: #1e3a8a;
+      border: 1px solid #c7d2fe;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .timer-pill.urgent { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .ok-text { color: var(--ok); font-weight: 700; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .hidden { display: none !important; }
+    audio { width: 100%; margin-top: 8px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal { background: #fff; border-radius: var(--radius); padding: 22px; max-width: 380px; width: 100%; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">מערכת מבחנים בעל פה</div>
+    <nav id="main-nav">
+      <button id="tab-prep" class="active" onclick="requestTeacherTab('prep')">הכנת מבחן (מורה)</button>
+      <button id="tab-student" onclick="switchTab('student')">מצב תלמיד</button>
+      <button id="tab-grading" onclick="requestTeacherTab('grading')">בדיקה וציונים (מורה)</button>
+      <button id="copy-student-link-btn" onclick="copyStudentLink()">העתק קישור לתלמיד</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- הכנת מבחן -->
+    <section id="view-prep" class="card">
+      <h2>הכנת מבחן והקלטת שאלות</h2>
+      <div class="row">
+        <div>
+          <label for="exam-title">שם המבחן</label>
+          <input id="exam-title" placeholder="למשל: בוחן בעל פה - אזרחות" />
+        </div>
+        <div>
+          <label for="teacher-pin">קוד PIN למורה</label>
+          <input id="teacher-pin" type="password" value="1234" />
+        </div>
+        <div>
+          <label for="cloud-url">כתובת ענן (Google Apps Script Web App - אופציונלי)</label>
+          <input id="cloud-url" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+      </div>
+
+      <div id="prep-questions"></div>
+
+      <div class="flex" style="margin-top: 12px;">
+        <button id="add-question-btn" class="primary" onclick="addQuestion()">+ הוסף שאלה</button>
+        <button onclick="saveExamMeta()">שמור הגדרות</button>
+        <button onclick="exportExamBundle()">ייצוא חבילת מבחן (JSON)</button>
+        <label style="margin:0; cursor:pointer;">
+          <span style="display:inline-block; border:1px solid var(--border); padding:9px 14px; border-radius:10px; background:#fff; color:var(--text);">ייבוא חבילת מבחן</span>
+          <input type="file" accept=".json" style="display:none" onchange="importExamBundle(event)" />
+        </label>
+      </div>
+    </section>
+
+    <!-- מצב תלמיד -->
+    <section id="view-student-exam" class="card hidden">
+      <div id="student-start-screen">
+        <h2 id="student-exam-heading">כניסה למבחן</h2>
+        <div class="row">
+          <div>
+            <label for="student-name">שם מלא</label>
+            <input id="student-name" placeholder="הזן שם מלא" />
+          </div>
+          <div>
+            <label for="student-class">כיתה</label>
+            <input id="student-class" placeholder="למשל: יא אומ״ץ" />
+          </div>
+          <div>
+            <label for="student-class-num">מספר כיתה</label>
+            <input id="student-class-num" placeholder="למשל: 3" />
+          </div>
+        </div>
+        <button class="primary" onclick="startStudentExam()">התחל מבחן</button>
+      </div>
+
+      <div id="student-question-screen" class="hidden">
+        <div class="flex" style="justify-content: space-between; margin-bottom: 10px;">
+          <strong id="student-progress">שאלה 1 מתוך 1</strong>
+          <div class="flex">
+            <span id="student-timer" class="timer-pill hidden">00:00</span>
+            <span id="student-badge" class="muted"></span>
+          </div>
+        </div>
+        <h3 id="student-q-text"></h3>
+
+        <div id="student-q-audio-wrap" class="question-box">
+          <div class="muted">הקראת השאלה:</div>
+          <audio id="student-q-audio" controls></audio>
+        </div>
+
+        <div id="mic-notice" class="notice hidden"></div>
+
+        <div class="question-box">
+          <div class="flex">
+            <button id="rec-btn" class="danger" onclick="toggleStudentRecording()">התחל הקלטה</button>
+            <label style="margin:0; cursor:pointer;">
+              <span style="display:inline-block; border:1px solid var(--border); padding:9px 14px; border-radius:10px; background:#fff;">העלה קובץ קול</span>
+              <input type="file" accept="audio/*" style="display:none" onchange="uploadStudentAudio(event)" />
+            </label>
+          </div>
+          <audio id="student-ans-audio" controls class="hidden"></audio>
+        </div>
+
+        <div class="flex">
+          <button onclick="prevQuestion()">שאלה קודמת</button>
+          <button id="next-or-submit-btn" class="primary" onclick="nextOrSubmitQuestion()">שאלה הבאה</button>
+        </div>
+      </div>
+
+      <div id="student-done-screen" class="hidden">
+        <h2 class="ok-text">המבחן הוגש בהצלחה</h2>
+        <p id="cloud-status-msg" class="muted">תשובותיך נשמרו במערכת.</p>
+      </div>
+    </section>
+
+    <!-- בדיקה וציונים -->
+    <section id="view-grading" class="card hidden">
+      <h2>בדיקה ומתן ציונים</h2>
+      <div class="row">
+        <div>
+          <label for="submission-select">בחר הגשה</label>
+          <select id="submission-select" onchange="renderGradingDetail()"></select>
+        </div>
+      </div>
+      <div id="grading-detail"></div>
+      <div class="flex" style="margin-top: 14px;">
+        <button class="primary" onclick="saveGrades()">שמור ציונים</button>
+        <button onclick="downloadAllStudentRecordings()">הורד את כל הקלטות התלמיד</button>
+        <button onclick="exportGradesCSV()">ייצוא דוח CSV</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- חלון הזנת קוד PIN למורה -->
+  <div id="pin-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>כניסת מורה</h3>
+      <p class="muted">הזן קוד PIN כדי לגשת להכנת המבחן או לבדיקת הציונים.</p>
+      <label for="pin-input">קוד PIN</label>
+      <input id="pin-input" type="password" placeholder="ברירת מחדל: 1234" />
+      <div class="flex" style="margin-top: 14px;">
+        <button class="primary" onclick="confirmPin()">כניסה</button>
+        <button onclick="closePinModal()">ביטול</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_NAME = 'OralExamDB_v2';
+    const STORE_NAME = 'blobs';
+    const LS_EXAM = 'oral_exam_meta_v2';
+    const LS_SUBS = 'oral_exam_subs_v2';
+
+    let teacherUnlocked = false;
+    let pendingTeacherTab = null;
+    let examState = loadExamMeta();
+    let submissions = loadSubmissions();
+    let studentIdx = 0;
+    let currentStudentMeta = null;
+    let currentAnswers = {};
+    let mediaRecorder = null;
+    let recChunks = [];
+    let isRecording = false;
+    let studentStream = null;
+    let timerInterval = null;
+    let remainingSeconds = 0;
+
+    const params = new URLSearchParams(window.location.search);
+    const isStudentOnlyLink = params.get('mode') === 'student';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function putBlob(key, blob) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(blob, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function getBlob(key) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function loadExamMeta() {
+      try {
+        const raw = localStorage.getItem(LS_EXAM);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return {
+        title: 'מבחן בעל פה',
+        pin: '1234',
+        cloudUrl: '',
+        questions: [{ id: 'q_' + Date.now(), text: 'שאלה 1: הסבר בקצרה את הנושא.', points: 10, timeLimitSec: 0, audioKey: null }]
+      };
+    }
+    function saveExamMeta() {
+      examState.title = document.getElementById('exam-title').value.trim() || 'מבחן בעל פה';
+      const pinVal = document.getElementById('teacher-pin').value.trim();
+      if (pinVal) examState.pin = pinVal;
+      examState.cloudUrl = document.getElementById('cloud-url').value.trim();
+      localStorage.setItem(LS_EXAM, JSON.stringify(examState));
+    }
+    function loadSubmissions() {
+      try { return JSON.parse(localStorage.getItem(LS_SUBS) || '[]'); } catch { return []; }
+    }
+    function saveSubmissions() {
+      localStorage.setItem(LS_SUBS, JSON.stringify(submissions));
+    }
+
+    function applyModeRestrictions() {
+      if (isStudentOnlyLink) {
+        document.getElementById('tab-prep').classList.add('hidden');
+        document.getElementById('tab-grading').classList.add('hidden');
+        document.getElementById('copy-student-link-btn').classList.add('hidden');
+        switchTab('student');
+      }
+    }
+
+    function copyStudentLink() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('mode', 'student');
+      navigator.clipboard?.writeText(url.toString());
+      alert('קישור התלמיד הועתק:\n' + url.toString());
+    }
+
+    function requestTeacherTab(tab) {
+      if (isStudentOnlyLink) return;
+      if (teacherUnlocked) return switchTab(tab);
+      pendingTeacherTab = tab;
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-modal').classList.remove('hidden');
+    }
+    function closePinModal() {
+      document.getElementById('pin-modal').classList.add('hidden');
+      pendingTeacherTab = null;
+    }
+    function confirmPin() {
+      const entered = document.getElementById('pin-input').value.trim();
+      if (entered === (examState.pin || '1234')) {
+        teacherUnlocked = true;
+        const target = pendingTeacherTab || 'prep';
+        closePinModal();
+        switchTab(target);
+      } else {
+        alert('קוד PIN שגוי');
+      }
+    }
+
+    function switchTab(tab) {
+      stopTimer();
+      document.getElementById('view-prep').classList.toggle('hidden', tab !== 'prep');
+      document.getElementById('view-student-exam').classList.toggle('hidden', tab !== 'student');
+      document.getElementById('view-grading').classList.toggle('hidden', tab !== 'grading');
+
+      document.getElementById('tab-prep').classList.toggle('active', tab === 'prep');
+      document.getElementById('tab-student').classList.toggle('active', tab === 'student');
+      document.getElementById('tab-grading').classList.toggle('active', tab === 'grading');
+
+      if (tab === 'prep') renderPrep();
+      if (tab === 'student') renderStudentStart();
+      if (tab === 'grading') renderGradingList();
+    }
+
+    function addQuestion() {
+      examState.questions.push({
+        id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        text: '',
+        points: 10,
+        timeLimitSec: 0,
+        audioKey: null
+      });
+      saveExamMeta();
+      renderPrep();
+    }
+
+    async function renderPrep() {
+      document.getElementById('exam-title').value = examState.title || '';
+      document.getElementById('teacher-pin').value = examState.pin || '1234';
+      document.getElementById('cloud-url').value = examState.cloudUrl || '';
+      const wrap = document.getElementById('prep-questions');
+      wrap.innerHTML = '';
+
+      for (let i = 0; i < examState.questions.length; i++) {
+        const q = examState.questions[i];
+        const box = document.createElement('div');
+        box.className = 'question-box';
+        box.innerHTML = `
+          <div class="row">
+            <div style="grid-column: span 2;">
+              <label>שאלה ${i + 1}</label>
+              <textarea oninput="updateQText(${i}, this.value)">${q.text || ''}</textarea>
+            </div>
+            <div>
+              <label>ניקוד</label>
+              <input type="number" min="1" value="${q.points || 10}" onchange="updateQPoints(${i}, this.value)" />
+            </div>
+            <div>
+              <label>מגבלת זמן (שניות, 0 = ללא)</label>
+              <input type="number" min="0" value="${q.timeLimitSec || 0}" onchange="updateQTimer(${i}, this.value)" />
+            </div>
+          </div>
+          <div class="flex">
+            <button onclick="recordQuestionAudio(${i}, this)">הקלט שאלה</button>
+            <label style="margin:0; cursor:pointer;">
+              <span style="display:inline-block; border:1px solid var(--border); padding:8px 12px; border-radius:10px; background:#fff;">העלה קול לשאלה</span>
+              <input type="file" accept="audio/*" style="display:none" onchange="uploadQuestionAudio(${i}, event)" />
+            </label>
+            <button class="danger" onclick="removeQuestion(${i})">מחק</button>
+          </div>
+          <audio id="q-audio-${i}" controls class="${q.audioKey ? '' : 'hidden'}"></audio>
+        `;
+        wrap.appendChild(box);
+        if (q.audioKey) {
+          const blob = await getBlob(q.audioKey);
+          if (blob) {
+            const el = document.getElementById('q-audio-' + i);
+            el.src = URL.createObjectURL(blob);
+            el.classList.remove('hidden');
+          }
+        }
+      }
+    }
+
+    function updateQText(i, val) { examState.questions[i].text = val; saveExamMeta(); }
+    function updateQPoints(i, val) { examState.questions[i].points = Number(val) || 10; saveExamMeta(); }
+    function updateQTimer(i, val) { examState.questions[i].timeLimitSec = Math.max(0, Number(val) || 0); saveExamMeta(); }
+    function removeQuestion(i) { examState.questions.splice(i, 1); saveExamMeta(); renderPrep(); }
+
+    let qRecorder = null, qRecIndex = null;
+    async function recordQuestionAudio(i, btn) {
+      if (qRecorder && qRecIndex === i) return qRecorder.stop();
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const chunks = [];
+        qRecorder = new MediaRecorder(stream);
+        qRecIndex = i;
+        btn.textContent = 'עצור הקלטה';
+        qRecorder.ondataavailable = e => chunks.push(e.data);
+        qRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(chunks, { type: 'audio/webm' });
+          const key = 'q_audio_' + examState.questions[i].id + '_' + Date.now();
+          await putBlob(key, blob);
+          examState.questions[i].audioKey = key;
+          saveExamMeta();
+          btn.textContent = 'הקלט שאלה';
+          qRecorder = null; qRecIndex = null;
+          renderPrep();
+        };
+        qRecorder.start();
+      } catch (err) {
+        alert('לא ניתן לגשת למיקרופון: ' + err.message);
+      }
+    }
+
+    async function uploadQuestionAudio(i, ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const key = 'q_audio_' + examState.questions[i].id + '_' + Date.now();
+      await putBlob(key, file);
+      examState.questions[i].audioKey = key;
+      saveExamMeta();
+      renderPrep();
+    }
+
+    function renderStudentStart() {
+      document.getElementById('student-exam-heading').textContent = examState.title || 'מבחן בעל פה';
+      document.getElementById('student-start-screen').classList.remove('hidden');
+      document.getElementById('student-question-screen').classList.add('hidden');
+      document.getElementById('student-done-screen').classList.add('hidden');
+    }
+
+    function startStudentExam() {
+      const name = document.getElementById('student-name').value.trim();
+      const cls = document.getElementById('student-class').value.trim();
+      const clsNum = document.getElementById('student-class-num').value.trim();
+      if (!name) return alert('נא להזין שם מלא');
+      currentStudentMeta = { name, className: cls, classNumber: clsNum };
+      studentIdx = 0;
+      currentAnswers = {};
+      document.getElementById('student-start-screen').classList.add('hidden');
+      document.getElementById('student-question-screen').classList.remove('hidden');
+      renderStudentQuestion();
+    }
+
+    function stopTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    }
+
+    function startQuestionTimer(sec) {
+      stopTimer();
+      const pill = document.getElementById('student-timer');
+      if (!sec || sec <= 0) { pill.classList.add('hidden'); return; }
+      remainingSeconds = sec;
+      pill.classList.remove('hidden');
+      const paint = () => {
+        const m = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+        const s = String(remainingSeconds % 60).padStart(2, '0');
+        pill.textContent = `${m}:${s}`;
+        pill.classList.toggle('urgent', remainingSeconds <= 10);
+      };
+      paint();
+      timerInterval = setInterval(() => {
+        remainingSeconds--;
+        paint();
+        if (remainingSeconds <= 0) {
+          stopTimer();
+          if (isRecording) mediaRecorder?.stop();
+          nextOrSubmitQuestion();
+        }
+      }, 1000);
+    }
+
+    async function renderStudentQuestion() {
+      const qs = examState.questions;
+      const q = qs[studentIdx];
+      document.getElementById('student-progress').textContent = `שאלה ${studentIdx + 1} מתוך ${qs.length}`;
+      document.getElementById('student-badge').textContent =
+        `${currentStudentMeta.name} | ${currentStudentMeta.className} ${currentStudentMeta.classNumber}`.trim();
+      document.getElementById('student-q-text').textContent = q.text || `שאלה ${studentIdx + 1}`;
+
+      const qAudio = document.getElementById('student-q-audio');
+      if (q.audioKey) {
+        const blob = await getBlob(q.audioKey);
+        if (blob) {
+          qAudio.src = URL.createObjectURL(blob);
+          document.getElementById('student-q-audio-wrap').classList.remove('hidden');
+        }
+      } else {
+        document.getElementById('student-q-audio-wrap').classList.add('hidden');
+      }
+
+      const ansAudio = document.getElementById('student-ans-audio');
+      const savedAns = currentAnswers[q.id];
+      if (savedAns?.blobKey) {
+        const blob = await getBlob(savedAns.blobKey);
+        if (blob) { ansAudio.src = URL.createObjectURL(blob); ansAudio.classList.remove('hidden'); }
+      } else {
+        ansAudio.classList.add('hidden');
+      }
+
+      document.getElementById('next-or-submit-btn').textContent =
+        studentIdx === qs.length - 1 ? 'שלח מבחן' : 'שאלה הבאה';
+
+      startQuestionTimer(Number(q.timeLimitSec) || 0);
+    }
+
+    async function toggleStudentRecording() {
+      const btn = document.getElementById('rec-btn');
+      const notice = document.getElementById('mic-notice');
+      if (!isRecording) {
+        try {
+          studentStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          recChunks = [];
+          mediaRecorder = new MediaRecorder(studentStream);
+          mediaRecorder.ondataavailable = e => recChunks.push(e.data);
+          mediaRecorder.onstop = async () => {
+            studentStream.getTracks().forEach(t => t.stop());
+            const blob = new Blob(recChunks, { type: 'audio/webm' });
+            const q = examState.questions[studentIdx];
+            const key = 'ans_' + q.id + '_' + Date.now();
+            await putBlob(key, blob);
+            currentAnswers[q.id] = { blobKey: key };
+            const ansAudio = document.getElementById('student-ans-audio');
+            ansAudio.src = URL.createObjectURL(blob);
+            ansAudio.classList.remove('hidden');
+            isRecording = false;
+            btn.textContent = 'התחל הקלטה';
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          btn.textContent = 'עצור הקלטה';
+          notice.classList.add('hidden');
+        } catch {
+          notice.textContent = 'הגישה למיקרופון נחסמה. ניתן לאשר בדפדפן או להשתמש ב"העלה קובץ קול".';
+          notice.classList.remove('hidden');
+        }
+      } else {
+        mediaRecorder?.stop();
+      }
+    }
+
+    async function uploadStudentAudio(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const q = examState.questions[studentIdx];
+      const key = 'ans_' + q.id + '_' + Date.now();
+      await putBlob(key, file);
+      currentAnswers[q.id] = { blobKey: key };
+      const ansAudio = document.getElementById('student-ans-audio');
+      ansAudio.src = URL.createObjectURL(file);
+      ansAudio.classList.remove('hidden');
+    }
+
+    function prevQuestion() { if (studentIdx > 0) { studentIdx--; renderStudentQuestion(); } }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function sendSubmissionToCloud(sub) {
+      if (!examState.cloudUrl) return 'נשמר מקומית בלבד (לא הוגדרה כתובת ענן).';
+      const audioFiles = [];
+      for (let i = 0; i < examState.questions.length; i++) {
+        const q = examState.questions[i];
+        const ans = sub.answers?.[q.id];
+        if (ans?.blobKey) {
+          const blob = await getBlob(ans.blobKey);
+          if (blob) {
+            audioFiles.push({
+              questionIndex: i + 1,
+              questionId: q.id,
+              mimeType: blob.type || 'audio/webm',
+              base64: await blobToBase64(blob)
+            });
+          }
+        }
+      }
+      await fetch(examState.cloudUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          examTitle: sub.examTitle,
+          submittedAt: sub.submittedAt,
+          student: sub.student,
+          audioFiles
+        })
+      });
+      return 'נשלח לענן (Google Apps Script) וגם נשמר מקומית.';
+    }
+
+    async function nextOrSubmitQuestion() {
+      if (studentIdx < examState.questions.length - 1) {
+        studentIdx++;
+        renderStudentQuestion();
+      } else {
+        stopTimer();
+        const sub = {
+          id: 'sub_' + Date.now(),
+          submittedAt: new Date().toLocaleString('he-IL'),
+          examTitle: examState.title,
+          student: currentStudentMeta,
+          answers: currentAnswers,
+          grades: {}
+        };
+        submissions.unshift(sub);
+        saveSubmissions();
+        document.getElementById('student-question-screen').classList.add('hidden');
+        document.getElementById('student-done-screen').classList.remove('hidden');
+        const msg = await sendSubmissionToCloud(sub);
+        document.getElementById('cloud-status-msg').textContent = msg;
+      }
+    }
+
+    function renderGradingList() {
+      const sel = document.getElementById('submission-select');
+      sel.innerHTML = '';
+      if (!submissions.length) {
+        document.getElementById('grading-detail').innerHTML = '<p class="muted">אין עדיין הגשות.</p>';
+        return;
+      }
+      submissions.forEach((s, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `${s.student.name} | כיתה ${s.student.className || '-'} מס׳ ${s.student.classNumber || '-'} (${s.submittedAt})`;
+        sel.appendChild(opt);
+      });
+      renderGradingDetail();
+    }
+
+    async function renderGradingDetail() {
+      const idx = Number(document.getElementById('submission-select').value || 0);
+      const sub = submissions[idx];
+      if (!sub) return;
+      const wrap = document.getElementById('grading-detail');
+      wrap.innerHTML = '';
+
+      let totalScore = 0, maxScore = 0;
+      for (let i = 0; i < examState.questions.length; i++) {
+        const q = examState.questions[i];
+        const maxPts = Number(q.points) || 10;
+        maxScore += maxPts;
+        const g = sub.grades?.[q.id] || { score: 0, note: '' };
+        totalScore += Number(g.score) || 0;
+
+        const box = document.createElement('div');
+        box.className = 'question-box';
+        box.innerHTML = `
+          <strong>שאלה ${i + 1}: ${q.text || ''}</strong> (מקסימום ${maxPts} נק׳)
+          <audio id="grade-audio-${i}" controls></audio>
+          <div class="row" style="margin-top:10px;">
+            <div>
+              <label>ציון</label>
+              <input type="number" min="0" max="${maxPts}" value="${g.score ?? 0}" data-qid="${q.id}" class="grade-score" />
+            </div>
+            <div style="grid-column: span 2;">
+              <label>הערה</label>
+              <input value="${g.note || ''}" data-qid="${q.id}" class="grade-note" />
+            </div>
+          </div>
+        `;
+        wrap.appendChild(box);
+
+        const ans = sub.answers?.[q.id];
+        if (ans?.blobKey) {
+          const blob = await getBlob(ans.blobKey);
+          if (blob) document.getElementById('grade-audio-' + i).src = URL.createObjectURL(blob);
+        }
+      }
+
+      const summary = document.createElement('div');
+      summary.className = 'notice';
+      summary.textContent = `סה״כ ציון מחושב: ${totalScore} / ${maxScore}`;
+      wrap.prepend(summary);
+    }
+
+    function saveGrades() {
+      const idx = Number(document.getElementById('submission-select').value || 0);
+      const sub = submissions[idx];
+      if (!sub) return;
+      sub.grades = sub.grades || {};
+      document.querySelectorAll('.grade-score').forEach(el => {
+        const qid = el.dataset.qid;
+        sub.grades[qid] = sub.grades[qid] || {};
+        sub.grades[qid].score = Number(el.value) || 0;
+      });
+      document.querySelectorAll('.grade-note').forEach(el => {
+        const qid = el.dataset.qid;
+        sub.grades[qid] = sub.grades[qid] || {};
+        sub.grades[qid].note = el.value;
+      });
+      saveSubmissions();
+      renderGradingDetail();
+      alert('הציונים נשמרו');
+    }
+
+    async function downloadAllStudentRecordings() {
+      const idx = Number(document.getElementById('submission-select').value || 0);
+      const sub = submissions[idx];
+      if (!sub) return;
+      let count = 0;
+      for (let i = 0; i < examState.questions.length; i++) {
+        const q = examState.questions[i];
+        const ans = sub.answers?.[q.id];
+        if (!ans?.blobKey) continue;
+        const blob = await getBlob(ans.blobKey);
+        if (!blob) continue;
+        const safeName = `${sub.student.name}_${sub.student.className || ''}_${sub.student.classNumber || ''}_Q${i + 1}.webm`.replace(/\s+/g, '_');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = safeName;
+        a.click();
+        count++;
+      }
+      if (!count) alert('אין הקלטות להורדה עבור הגשה זו.');
+    }
+
+    function exportGradesCSV() {
+      const rows = [['שם', 'כיתה', 'מספר כיתה', 'תאריך', 'ציון כולל', 'מקסימום']];
+      submissions.forEach(s => {
+        const maxPts = examState.questions.reduce((acc, q) => acc + (Number(q.points) || 10), 0);
+        const total = examState.questions.reduce((acc, q) => acc + (Number(s.grades?.[q.id]?.score) || 0), 0);
+        rows.push([s.student.name, s.student.className || '', s.student.classNumber || '', s.submittedAt, total, maxPts]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'grades.csv';
+      a.click();
+    }
+
+    function exportExamBundle() {
+      saveExamMeta();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(examState, null, 2)], { type: 'application/json' }));
+      a.download = 'exam_bundle.json';
+      a.click();
+    }
+
+    async function importExamBundle(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const parsed = JSON.parse(await file.text());
+      if (Array.isArray(parsed.questions)) {
+        examState = { ...examState, ...parsed };
+        localStorage.setItem(LS_EXAM, JSON.stringify(examState));
+        renderPrep();
+        alert('המבחן יובא בהצלחה');
+      }
+    }
+
+    applyModeRestrictions();
+    if (!isStudentOnlyLink) renderPrep();
+  </script>
+</body>
+</html>
