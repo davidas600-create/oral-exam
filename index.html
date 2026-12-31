@@ -264,6 +264,10 @@ button.primary:hover, .btn-primary:hover {
         </div>
       </div>
       <div id="grading-detail"></div>
+      <div style="margin: 12px 0;">
+  <label for="teacherScoreInput">ציון סופי (0–100):</label>
+  <input id="teacherScoreInput" type="number" min="0" max="100" step="1" placeholder="הזן ציון" />
+</div>
       <div class="flex" style="margin-top: 14px;">
         <button class="primary" onclick="saveGrades()">שמור ציונים</button>
         <button onclick="downloadAllStudentRecordings()">הורד את כל הקלטות התלמיד</button>
@@ -676,7 +680,13 @@ button.primary:hover, .btn-primary:hover {
           }
         }
       }
-          await fetch(examState.cloudUrl, {
+             const scoreInputEl = document.getElementById('teacherScoreInput');
+    const rawScore = scoreInputEl ? scoreInputEl.value.trim() : '';
+    const finalScore = rawScore === '' ? '' : Number(rawScore);
+
+    sub.score = finalScore;
+
+    await fetch(examState.cloudUrl, {
       method: 'POST',
       mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -685,11 +695,14 @@ button.primary:hover, .btn-primary:hover {
         submittedAt: sub.submittedAt,
         student: sub.student,
         audioFiles,
-        score: sub.score ?? sub.grade ?? sub.finalScore ?? ''
+        score: finalScore
       })
     });
 
-      return 'נשלח לענן (Google Apps Script) וגם נשמר מקומית.';
+    if (scoreInputEl) {
+      scoreInputEl.value = '';
+    }
+
     }
 
     async function nextOrSubmitQuestion() {
