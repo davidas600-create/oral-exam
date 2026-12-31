@@ -808,9 +808,23 @@ button.primary:hover, .btn-primary:hover {
       saveSubmissions();
       renderGradingDetail();
       alert('הציונים נשמרו');
+      
     }
+function syncFinalScoreFromQuestions(totalPoints, maxPoints, forceFromQuestions = false) {
+  const input = document.getElementById('teacherScoreInput');
+  if (!input) return;
 
-    async function downloadAllStudentRecordings() {
+  if (forceFromQuestions || input.dataset.manualEdit !== 'true') {
+    const scaled = maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100) : '';
+    input.value = scaled;
+  }
+}
+
+document.getElementById('teacherScoreInput')?.addEventListener('input', (e) => {
+  e.target.dataset.manualEdit = e.target.value.trim() !== '' ? 'true' : 'false';
+});
+
+    async function downloadAllStudentRecordings() { 
       const idx = Number(document.getElementById('submission-select').value || 0);
       const sub = submissions[idx];
       if (!sub) return;
