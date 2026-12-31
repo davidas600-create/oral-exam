@@ -676,17 +676,19 @@ button.primary:hover, .btn-primary:hover {
           }
         }
       }
-      await fetch(examState.cloudUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          examTitle: sub.examTitle,
-          submittedAt: sub.submittedAt,
-          student: sub.student,
-          audioFiles
-        })
-      });
+          await fetch(examState.cloudUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        examTitle: sub.examTitle,
+        submittedAt: sub.submittedAt,
+        student: sub.student,
+        audioFiles,
+        score: sub.score ?? sub.grade ?? sub.finalScore ?? ''
+      })
+    });
+
       return 'נשלח לענן (Google Apps Script) וגם נשמר מקומית.';
     }
 
